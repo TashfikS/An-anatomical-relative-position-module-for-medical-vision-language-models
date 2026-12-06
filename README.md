@@ -2,7 +2,7 @@
 
 Code, protocol, results and paper sources for
 
-> S. M. T. U. Salahin, "Frozen Medical Vision-Language Models Need Explicit Geometry: An Anatomical Relative-Position
+> "Frozen Medical Vision-Language Models Need Explicit Geometry: An Anatomical Relative-Position
 > Module," manuscript, 2026.
 
 Frozen medical VLMs answer questions such as *"Is the spleen to the patient's left of the liver?"* about flipped or
