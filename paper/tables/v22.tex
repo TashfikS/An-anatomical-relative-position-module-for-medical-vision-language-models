@@ -1,0 +1,26 @@
+\begin{table*}[t]
+\centering
+\footnotesize
+\caption{Exploratory parser augmentation (Qwen2.5-VL-7B, three seeds each). Accuracy (\%) of the per-item three-seed majority vote, with the per-seed range in parentheses; the vote can exceed every single seed. Top: the declared family (exact McNemar, Holm over four tests); the prospective sets were written before the runs. Bottom: re-report of the Part~II family, v2.2 vs LoRA-aug (Holm over seven; MIRP retrospective), and MIRP RQ2 with dot markers.}
+\label{tab:v22}
+\begin{tabular}{llrrrr}
+\toprule
+Set & Comparator (A) & $n$ & A & ARPM\,v2.2 & $p_{\mathrm{Holm}}$ \\
+\midrule
+Prospective, plain & v2 & 1500 & 66.5 (64.6--66.3) & 69.1 (67.3--69.5) & 0.086 \\
+Prospective, plain & LoRA-aug & 1500 & 68.9 (66.4--69.1) & 69.1 (67.3--69.5) & 1.00 \\
+Prospective, wrapped & v2 & 1500 & 62.0 (60.0--62.5) & \textbf{68.4 (64.9--66.5)} & $1.6\times10^{-5}$ \\
+Prospective, wrapped & LoRA-aug & 1500 & 68.9 (67.1--68.5) & 68.4 (64.9--66.5) & 1.00 \\
+\midrule
+Main (unseen scans) & LoRA-aug & 3000 & 72.7 (70.8--72.0) & \textbf{81.1 (80.2--80.9)} & $2.0\times10^{-15}$ \\
+Held-out paraphrases & LoRA-aug & 1500 & 74.1 (70.1--73.5) & 73.7 (70.6--74.3) & 0.84 \\
+Synonyms & LoRA-aug & 1500 & 71.7 (68.5--72.4) & \textbf{80.1 (77.8--79.0)} & $3.6\times10^{-8}$ \\
+Mirrored anatomy & LoRA-aug & 1000 & 81.3 (78.7--80.6) & \textbf{92.1 (89.8--92.2)} & $5.2\times10^{-13}$ \\
+D4, image frame & LoRA-aug & 1200 & 58.3 (55.2--57.9) & \textbf{82.5 (81.7--82.1)} & $2.9\times10^{-41}$ \\
+D4, patient frame & LoRA-aug & 1200 & \textbf{90.7 (89.5--90.9)} & 79.8 (77.6--78.8) & $1.8\times10^{-14}$ \\
+MIRP RQ1 (external) & LoRA-aug & 4878 & 69.7 (62.0--71.9) & \textbf{84.6 (79.0--83.5)} & $6.5\times10^{-83}$ \\
+MIRP RQ2 (dots) & LoRA-aug & 4878 & \textbf{93.9 (89.1--94.8)} & 79.5 (74.9--78.4) & $7.0\times10^{-105}$$^\dagger$ \\
+\bottomrule
+\multicolumn{6}{l}{$^\dagger$ unadjusted.}
+\end{tabular}
+\end{table*}

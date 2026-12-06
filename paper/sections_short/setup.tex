@@ -1,0 +1,25 @@
+\section{Experimental setup}
+\label{sec:setup}
+\paragraph{Protocol} The study followed a written, version-controlled protocol; every entry was committed before the
+runs it governs. Part~I pre-registered the benchmark, baselines and a first design that injects evidence tokens into
+the language model (ARPM-tok); its stopping rule was met. Part~II, written before any code of the final design, used
+the development split only, two go/no-go stages, and a design frozen under a commit hash that every final run logs;
+the primary family and method-claim rule were committed before the first final result. Part~III declared the
+follow-up experiments before they ran. The full history is in the supplement.
+
+\paragraph{Backbones} Qwen2.5-VL-7B~\citep{bai2025qwen25vl} (primary, three seeds), Lingshu-7B~\citep{xu2025lingshu}
+(same architecture, medical; one seed) and MedGemma-4B~\citep{sellergren2025medgemma} (SigLIP encoder, Gemma\,3
+decoder; one seed). Qwen-family models run in fp16 on two T4 GPUs; MedGemma runs in bf16 on one L4 or A100.
+
+\paragraph{Baselines} All trained methods use the same 16{,}000 counterfactual items for one epoch (batch 8, AdamW,
+warm-up and cosine decay). We compare zero-shot prompting with the orientation stated; oracle centroids as text;
+MIS-SemSam decoding~\citep{yu2026misground}; LoRA~\citep{hu2021lora} rank 8 on all language-model projections
+(20.2\,M parameters with Qwen2.5-VL, 14.9\,M with MedGemma), rank 32, and rank 8 with ARPM's mask supervision as
+centroid text targets; a segmenter-plus-rules agent following \citet{abel2026modularagent}; and ARPM-tok. In results
+and tables, ARPM is written ARPM\,v2; ARPM\,v2.2 adds parser-augmented training text.
+
+\paragraph{Statistics} Answers compare the probabilities of the two answer tokens. The primary comparison is ARPM vs.\
+rank-8 LoRA on the six TotalSeg-RP-New sets and MIRP RQ1: exact McNemar tests on per-item three-seed majority votes,
+Holm correction over the seven sets, and 95\% cluster-bootstrap intervals (clusters are subjects or source scans). The
+pre-specified method claim required significant wins on at least four sets including \texttt{new\_id}. Single-seed
+comparisons use exact McNemar tests on paired items.

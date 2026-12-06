@@ -1,0 +1,83 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{Moving geometry out of the language model}
+Our first design followed the common assumption that a frozen VLM fails at relative position because it lacks
+geometric information, and that supplying the information will fix the failure. The pre-registered experiment rejected
+this assumption. With exact centroids, injected as evidence tokens or written as text, the frozen language model still
+answered only 68.9\% and 55.2\% of questions correctly. ARPM therefore computes the relation itself and uses the
+language model only for what it does well: understanding the question. The conflict-item analysis
+(Section~\ref{sec:res-conflict}) shows what this buys. LoRA, trained on the same counterfactual items, learned
+largely to reproduce canonical anatomy: it is accurate when canonical anatomy gives the right answer and near or below
+chance when it does not. ARPM's accuracy does not depend on this distinction. For a clinical assistant, the conflict
+items are the cases that matter: a flipped or rotated export, an unusual acquisition, or mirrored anatomy.
+
+\paragraph{The patient-frame weakness}
+ARPM's consistent loss, on patient-frame questions under display transforms, has two plausible causes.
+\begin{itemize}
+  \item \textbf{The set rewards canonical answers.} It contains no conflict items, so a model that answers with
+        canonical anatomy is always right.
+  \item \textbf{Localization error.} ARPM must find both structures in a transformed display. With the true parse its
+        accuracy is unchanged (76.9 vs.\ 77.0\%), so the errors come from localization rather than parsing.
+\end{itemize}
+The development analysis of the same grounding branch gave 85.3\% on this task, against 77.0\% on unseen scans. Where
+localization fails, the answer does too. A combined system could fall back on the backbone's anatomical prior when the
+grounding confidence $\gamma$ is low. The current fusion already sees $\gamma$, but it was trained only on items with
+uniformly sampled transforms. We did not tune it further after the design was frozen.
+
+\paragraph{Parsing is the other bottleneck}
+Wherever ARPM lost to LoRA on wording (held-out paraphrases, MIRP), the true parse restored most of the gap. On the
+1{,}129 MIRP items whose structure names map to our lexicon, true-parse accuracy was 92.7--93.3\%, although the
+grounding branch never saw MIRP's source datasets. Parser augmentation (v2.2) closed the gap to the same-data LoRA on
+new wordings and raised MIRP RQ1 to 79.0--83.5\%. It did not make ARPM better than LoRA on new wordings: both methods
+gained equally from the augmented text. On MIRP's RQ2, where coloured dots mark the structures, LoRA-aug remained
+clearly better (89.1--94.8 vs.\ 74.9--78.4\%). LoRA can learn to use the visual markers, whereas ARPM locates
+structures by name only.
+
+\paragraph{Clinical use}
+ARPM needs the display orientation to be stated, as in our prompts. In practice this information is available without
+the model: DICOM headers record the patient orientation of every image, and viewers know how they display it. A
+deployed system could fill the declared transform automatically, so that ARPM's exact frame mapping applies to every
+export, crop and rotation. The applicability gate makes the module safe to attach. On SLAKE, VQA-RAD and the laterality
+flip test, ARPM matched the frozen backbone exactly on Lingshu and MedGemma and within 0.1 points on Qwen2.5-VL, whereas
+LoRA's accuracy on these sets varied from seed to seed.
+
+\paragraph{Protocol history and deviations}
+We report the full history so that readers can weigh the evidence.
+\begin{itemize}
+  \item \textbf{Part I gate.} The pre-registered headroom gate required a linear probe on the frozen visual tokens to
+        reach 85\% relation accuracy. It reached 67.2\% (image frame). Before any model result had been inspected, we
+        recorded this and declared a stronger probe, which reached 78.3\%. The pre-registered comparison with LoRA was
+        kept as the deciding criterion.
+  \item \textbf{Part I outcome.} ARPM-tok reached 52.4\% on the in-distribution test split, and its stopping rule was
+        met. We report it as an ablation.
+  \item \textbf{Part II is a post-hoc design.} It was conceived after the Part I test results were known. To prevent
+        this from inflating the results, it was developed on the development split only, frozen under a commit hash
+        before any final run, and evaluated once on a test set built after the freeze (TotalSeg-RP-New) and on MIRP.
+        Its results on the Part I splits are reported separately and flagged as previously used.
+  \item \textbf{Stage A passed narrowly.} The rule did not specify a centroid readout. Two of the three readouts
+        passed (86.3 and 85.5\%; argmax 83.8\%), and we report all three.
+  \item \textbf{Run-level deviations.} The MedGemma runs used bf16 on Colab instead of the planned fp32 on Kaggle,
+        because fp32 was too slow. One MedGemma run was evaluated in two parts from its saved module after a
+        disconnection; the reloaded module reproduced the saved predictions exactly. A lost MedGemma LoRA run was
+        repeated with the identical recipe. Each deviation was recorded in the protocol when it occurred, together with
+which results had been seen by then.
+\end{itemize}
+
+\paragraph{Limitations}
+\begin{itemize}
+  \item \textbf{Task scope.} All questions are binary, about 2-D CT slices, with the display orientation stated in
+        the prompt. We did not evaluate report generation or free-text answers. MRI was evaluated only on the Part I
+        splits, where ARPM did not differ from LoRA.
+  \item \textbf{Closed vocabulary.} The parser and grounding branch cover the 71 TotalSegmentator structures. Other
+        structures fall back to the backbone through the gate, without ARPM's benefits.
+  \item \textbf{Synthetic transforms.} Display transforms and mirrored anatomy are simulated. The laterality flip test
+        on real SLAKE and VQA-RAD questions is small ($n=38$).
+  \item \textbf{Seeds and backbones.} Only the primary backbone has three seeds. Lingshu and MedGemma are single-seed
+        results, Lingshu shares the primary backbone's architecture, and InternVL was not evaluated with the final
+        design.
+  \item \textbf{Grounding labels.} Grounding is supervised with TotalSegmentator masks, which are partly
+        model-generated.
+  \item \textbf{Retrospective MIRP results for v2.2.} MIRP results after parser augmentation are retrospective,
+        because the augmentation contains an exemplar-style wrapper similar to MIRP's prompt.
+\end{itemize}

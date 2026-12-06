@@ -1,0 +1,52 @@
+{
+ "dev": {
+  "n": 1200,
+  "acc": 0.8041666666666667,
+  "llm_parsed": 0
+ },
+ "test_id": {
+  "n": 3000,
+  "acc": 0.7856666666666666,
+  "llm_parsed": 0
+ },
+ "test_pair": {
+  "n": 1500,
+  "acc": 0.8253333333333334,
+  "llm_parsed": 0
+ },
+ "test_para": {
+  "n": 1500,
+  "acc": 0.566,
+  "llm_parsed": 1500
+ },
+ "test_syn": {
+  "n": 1000,
+  "acc": 0.571,
+  "llm_parsed": 662
+ },
+ "test_mirror": {
+  "n": 1000,
+  "acc": 0.929,
+  "llm_parsed": 0
+ },
+ "test_presence": {
+  "n": 600,
+  "acc": 0.7816666666666666,
+  "llm_parsed": 0
+ },
+ "test_d4_img": {
+  "n": 1200,
+  "acc": 0.7866666666666666,
+  "llm_parsed": 0
+ },
+ "test_d4_pat": {
+  "n": 1200,
+  "acc": 0.7983333333333333,
+  "llm_parsed": 0
+ },
+ "test_mri": {
+  "n": 1500,
+  "acc": 0.04933333333333333,
+  "llm_parsed": 0
+ }
+}

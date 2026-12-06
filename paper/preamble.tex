@@ -1,0 +1,21 @@
+% Shared preamble. Works with pdfLaTeX (Overleaf default) and XeLaTeX/LuaLaTeX.
+\usepackage{iftex}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{amsmath}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage{newtxtext}
+  \usepackage{newtxmath}
+\else
+  \usepackage{newtxmath}
+  \usepackage{fontspec}
+  \setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\fi
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{xurl}
+\usepackage{enumitem}
+\setlist{leftmargin=*,nosep}
+\newcommand{\TBD}[1]{\textcolor{red}{[TBD: #1]}}

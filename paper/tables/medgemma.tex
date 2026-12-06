@@ -1,0 +1,19 @@
+\begin{table*}[t]
+\centering
+\footnotesize
+\caption{Transfer to a second architecture: MedGemma-4B (SigLIP encoder, Gemma\,3 decoder; frozen ARPM\,v2 design, bf16, single seed). Accuracy (\%). $p$: exact McNemar ARPM\,v2 vs LoRA, Holm over the seven sets.}
+\label{tab:medgemma}
+\begin{tabular}{lrrrrr}
+\toprule
+Set & $n$ & Zero-shot & LoRA r8 & ARPM\,v2 & $p_{\mathrm{Holm}}$ \\
+\midrule
+Main (unseen scans) & 3000 & 50.7 & 66.2 & \textbf{79.1} & $1.5\times10^{-27}$ \\
+Held-out paraphrases & 1500 & 50.1 & 60.1 & \textbf{66.6} & 0.00029 \\
+Synonyms & 1500 & 49.9 & 65.9 & \textbf{74.1} & $4.0\times10^{-6}$ \\
+Mirrored anatomy & 1000 & 50.3 & 76.5 & \textbf{91.5} & $3.6\times10^{-21}$ \\
+D4, image frame & 1200 & 49.4 & 50.2 & \textbf{82.0} & $2.1\times10^{-54}$ \\
+D4, patient frame & 1200 & 49.2 & \textbf{89.2} & 76.5 & $3.4\times10^{-16}$ \\
+MIRP RQ1 (external) & 4878 & 50.2 & 49.3 & \textbf{56.7} & $1.5\times10^{-12}$ \\
+\bottomrule
+\end{tabular}
+\end{table*}

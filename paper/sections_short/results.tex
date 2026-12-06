@@ -1,0 +1,74 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{Frozen VLMs answer at chance, even with exact geometry}
+\label{sec:res-zs}
+With the orientation stated in the prompt, zero-shot Qwen2.5-VL-7B reaches 50.4\% on the unseen-scan main set
+(Table~\ref{tab:main}); Lingshu-7B (54.3\%) and MedGemma-4B (50.7\%) are no better, and MIS-SemSam decoding does not
+help (50.7\% on the original test split). Writing the exact centroids into the prompt raises Qwen2.5-VL only to 55.2\%.
+Our first design, which injects geometric evidence tokens into the frozen language model, reached 52.4\% (three seeds;
+68.9\% with oracle centroids) and met its pre-registered stopping rule. The frozen language model does not turn explicit
+geometry into a relation verdict, which motivated ARPM's design.
+
+\subsection{Primary comparison on unseen data}
+\label{sec:res-main}
+\input{tables/main}
+On 530 scans of unseen study types and on MIRP (Table~\ref{tab:main}), ARPM\,v2 is significantly better than
+parameter-matched LoRA on four of seven pre-specified sets: the main set (+6.8 points, 95\% CI [4.7, 9.0]), synonyms
+(+6.1), mirrored anatomy (+16.6) and image-frame questions under display transforms (+25.4). It is significantly worse
+on patient-frame questions under display transforms ($-$12.2) and on MIRP RQ1 ($-$6.6), and not different on held-out
+paraphrases. The pre-registered method-claim rule is therefore met, and the two losses are reported as limitations.
+ARPM\,v2 is also more stable across seeds (s.d.\ 0.3--1.0 points on six of seven sets, 3.4 on paraphrases) than LoRA
+(0.9--11.0). It answers all eight views of an image-frame consistency group correctly for 45--49\% of groups, against
+0--3\% for LoRA; on patient-frame groups the order reverses (52--53\% vs.\ 85--89\%).
+
+\subsection{Geometry or canonical anatomy?}
+\label{sec:res-conflict}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/conflict.pdf}
+\caption{Accuracy on unseen scans split by whether canonical anatomy gives the correct answer (Qwen2.5-VL-7B). Bars:
+per-item majority vote over three seeds (zero-shot: one run); dots: single seeds. The patient-frame display-transform
+set contains no conflict items.}
+\label{fig:conflict}
+\end{figure*}
+Conflict items, whose answer differs from the canonical-display answer, make up 30.0\% of the main set, 37.8\% of the
+mirrored set and 50.0\% of the image-frame D4 set; the patient-frame D4 set contains none, so canonical anatomy is
+always right there. Split this way (Fig.~\ref{fig:conflict}; three-seed majority vote, exact McNemar, unadjusted), ARPM
+reaches 79.3\% on conflict items of the main set against 59.0\% for LoRA ($p=1.1\times10^{-21}$), while on non-conflict
+items the two do not differ (80.2 vs.\ 79.2\%, $p=0.42$). On mirrored anatomy the conflict items give 86.5 vs.\ 46.3\%
+($p=1.1\times10^{-32}$). LoRA's accuracy thus depends on whether canonical anatomy is correct; ARPM's does not. This also
+explains ARPM's main loss: where canonical anatomy is always right, LoRA (88.4\%) beats ARPM (77.0\%), which must
+localize both structures in a transformed display.
+
+\subsection{Error sources and ablations}
+\label{sec:res-errors}
+Re-running the trained module with the ground-truth parse leaves the main, mirrored and D4 sets unchanged (within 0.1
+points) but raises held-out paraphrases from 65.9\% to 83.1\%: paraphrase errors are parsing errors, whereas the
+patient-frame D4 loss (76.9\% with the true parse) is a localization error. On the 1{,}129 MIRP items whose structure
+names map to our lexicon, the true parse gives 92.7--93.3\% on RQ1, although grounding never saw MIRP's source data.
+The agent shows the opposite trade-off: its parser fails on new wordings (52.2\% on paraphrases), and even with the true
+parse its segmenter supports only 65.2--77.3\% across the unseen-scan sets. Grounding the same head on the language
+model's own $16\times16$ image tokens instead of encoder features lowers development mIoU from 0.353 to 0.204 and
+true-parse accuracy from 85.5\% to 77.2\%. The module verdict alone matches the fused output on spatial sets, but
+without the gate SLAKE accuracy falls from 77.9\% to 50.0\%.
+
+\subsection{Preservation, transfer and stronger baselines}
+\label{sec:res-transfer}
+\input{tables/medgemma}
+On SLAKE and VQA-RAD closed questions, ARPM\,v2 stays within 0.1 points of zero-shot for Qwen2.5-VL and matches it
+exactly for MedGemma, and it reproduces the zero-shot answers on the laterality flip test; LoRA moves these numbers in
+both directions (Supplementary Table~S1). Applied unchanged to MedGemma-4B, a different architecture, ARPM beats LoRA on
+six of seven primary sets, including paraphrases (+6.5) and MIRP RQ1 (+7.4), and loses only on patient-frame D4
+($-$12.8; Table~\ref{tab:medgemma}). Lingshu-7B reproduces the Qwen2.5-VL pattern (Supplementary Table~S2). LoRA with
+four times the budget reaches 71.2\% on the main set; LoRA given ARPM's mask supervision reaches 75.8\%, and ARPM
+remains significantly better on the main set, mirrored anatomy and image-frame D4.
+
+\subsection{Parser augmentation (exploratory)}
+\label{sec:res-v22}
+Training the parser and, identically, LoRA on additional wordings and prompt wrappers (ARPM\,v2.2 and LoRA-aug; three
+seeds each) was evaluated on two prospective sets written before the runs (Supplementary Table~S3). v2.2 improves on
+v2 for wrapped prompts (68.4 vs.\ 62.0\%, Holm $p=1.6\times10^{-5}$) and does not differ from LoRA-aug on either set
+(about 69\%), while keeping its advantages on the main set (+8.5), synonyms (+8.4), mirrored anatomy (+10.8) and
+image-frame D4 (+24.2). MIRP RQ1 rises to 79.0--83.5\% (retrospective, as the augmentation contains an exemplar-style
+wrapper). With MIRP's dot markers, LoRA-aug remains better (89.1--94.8 vs.\ 74.9--78.4\%).

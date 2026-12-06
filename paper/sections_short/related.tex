@@ -1,0 +1,21 @@
+\section{Related work}
+\label{sec:related}
+\paragraph{Spatial failures of medical VLMs} MIRP~\citep{wolf2025mirp} and MIS-Ground~\citep{yu2026misground} show
+near-chance relative-position accuracy on transformed medical images; further benchmarks probe 3D CT spatial
+VQA~\citep{monon2026ctspatialvqa}, spatial reasoning~\citep{trinh2026spatialmed}, broken visual
+evidence~\citep{jiang2026medvigil} and rotation~\citep{monjoree2026rotation}. In natural images the blindspot has been
+traced to how visual position is encoded~\citep{alam2026blindspot,cui2026leftright}. These works diagnose the problem;
+ARPM is a remedy that keeps the model frozen.
+
+\paragraph{Anatomy-grounded models and explicit geometry} AnatomiX~\citep{hashmi2026anatomix} and
+ORGANIC3D~\citep{liu2026organic3d} retrain VLMs with anatomy-grounded supervision; DCP-PD~\citep{wang2026dcppd}
+injects external classifier outputs through prompts. \citet{abel2026modularagent} answer MIRP with a trained detector
+and deterministic rules; we re-implement this agent as a baseline. ARPM keeps its explicit geometry but learns parsing
+and grounding inside the frozen VLM, from the model's own question states and encoder features. Natural-image work
+feeds 3D or geometry tokens to fine-tuned
+VLMs~\citep{chen2024spatialvlm,cheng2024spatialrgpt,li2026georeader}; ARPM instead keeps the backbone frozen and makes
+the frame transformation an exact group action~\citep{cohen2016gcnn} read from the question.
+
+\paragraph{Parameter-efficient adaptation} LoRA~\citep{hu2021lora} and counterfactual fine-tuning~\citep{zhang2025cfvlm}
+adapt backbone weights. We compare with LoRA at the same and four times the budget, on identical counterfactual items,
+with and without ARPM's mask-derived supervision.

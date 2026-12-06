@@ -1,0 +1,17 @@
+\begin{abstract}
+Medical vision-language models must state where anatomical structures lie relative to each other, yet
+frozen models answer such questions about flipped or rotated images close to chance. We aimed to fix this while keeping the model frozen. We first showed, in a pre-registered experiment, that giving the frozen
+language model exact structure positions does not help (55.2\% accuracy). We therefore designed the Anatomical
+Relative-Position Module, a 14.5-million-parameter plug-in. It parses the question from the model's hidden states,
+locates the named structures with the frozen image encoder, computes the relation in the image or
+patient frame with an exact symmetry-group operator, and combines its verdict with the model's answer, leaving
+non-spatial questions unchanged. On a new benchmark built from TotalSegmentator computed tomography scans, we
+froze the design and evaluated it once on 530 scans from unseen study types, and on an external benchmark. With Qwen2.5-VL-7B and three seeds, the module beat
+low-rank adaptation of similar size trained on the same data on the main set (79.7 vs.\ 70.8\%), on mirrored
+anatomy (91.3 vs.\ 76.7\%) and on image-frame questions under display transforms (81.8 vs.\ 55.5\%). Where typical anatomy gives the wrong
+answer, it scored 79.3\% against 59.0\%. It preserved general medical question answering and transferred to
+MedGemma-4B. It was worse on patient-frame questions under display transforms and, before parser augmentation, on the
+external benchmark. Exact, frame-aware geometry outside the language model corrects spatial
+errors that fine-tuning leaves. This makes laterality statements of medical assistants more reliable for
+flipped, rotated or atypical images.
+\end{abstract}

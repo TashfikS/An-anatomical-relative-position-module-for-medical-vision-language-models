@@ -1,0 +1,27 @@
+\section{Benchmark: TotalSeg-RP}
+\label{sec:data}
+\paragraph{Slices} From TotalSegmentator v2~\citep{wasserthal2023totalsegmentator} (CC BY 4.0) we keep the 698 abdomen,
+thorax and polytrauma studies (697 yield eligible slices), reorient volumes and masks to RAS+, and render them in
+standard radiological display (screen-left = patient right; anterior up in axial, superior up in coronal views). Axial
+slices every 6\,mm and four coronal slices per subject give 54{,}342 slices ($512\times512$, soft-tissue window),
+split by subject into 610 training, 32 development and 55 test subjects. The display convention holds on every slice
+checked (e.g.\ liver screen-left of spleen in 10{,}592/10{,}592 slices). Implementation details are in the supplement.
+
+\paragraph{Questions} Each slice is shown under a random display transform $g\in D_4$. Image-frame questions ask about
+on-screen relations; patient-frame questions state $g$ in words and use anatomical relations. Pairs must be single
+components of at least 150 pixels separated by at least 12 pixels on the queried axis; labels are balanced and the
+answer format alternates between ``0/1'' and ``Yes/No''. An item is a \emph{conflict} item when its correct answer
+differs from the answer under canonical display, so that recalling anatomy is not enough.
+
+\paragraph{Unseen-scan test set (TotalSeg-RP-New)} Because the original test splits were used to evaluate our first
+design, the final comparison uses 530 further TotalSegmentator subjects from study types never used for training or
+development (neck, head/neck angiography, pelvis, cardiac, spine, whole-body angiography; 21{,}336 slices). From them
+we generate \texttt{new\_id} (3{,}000 items, training templates), \texttt{new\_para} (1{,}500, held-out templates),
+\texttt{new\_syn} (1{,}500, held-out structure names), \texttt{new\_mirror} (1{,}000, mirrored anatomy as a
+situs-inversus simulation) and \texttt{new\_d4\_img}/\texttt{new\_d4\_pat} (150 groups of one item under all eight
+transforms each).
+
+\paragraph{External and preservation sets} MIRP RQ1 and RQ2 with dot markers~\citep{wolf2025mirp} (official items and
+prompt); the closed questions of SLAKE~\citep{liu2021slake} ($n=355$) and VQA-RAD~\citep{lau2018vqarad} ($n=251$); and
+a laterality flip test on the 38 of these that mention a side, evaluated before and after mirroring the image and
+swapping ``left'' and ``right'' (the answer must not change).

@@ -1,0 +1,108 @@
+{
+ "miou": 0.34517860412597656,
+ "dev_id_soft": {
+  "acc": 0.8491666666666666,
+  "n": 1200,
+  "acc_image": 0.8305921052631579,
+  "acc_patient": 0.8682432432432432,
+  "cerr_median": 0.028752526240149463
+ },
+ "dev_id_thresh": {
+  "acc": 0.8441666666666666,
+  "n": 1200,
+  "acc_image": 0.8305921052631579,
+  "acc_patient": 0.8581081081081081,
+  "cerr_median": 0.023043667200189355
+ },
+ "dev_id_argmax": {
+  "acc": 0.82,
+  "n": 1200,
+  "acc_image": 0.8223684210526315,
+  "acc_patient": 0.8175675675675675,
+  "cerr_median": 0.02856553594364342
+ },
+ "dev_pair_soft": {
+  "acc": 0.8633333333333333,
+  "n": 600,
+  "acc_image": 0.8442367601246106,
+  "acc_patient": 0.8853046594982079,
+  "cerr_median": 0.03203014135466799
+ },
+ "dev_pair_thresh": {
+  "acc": 0.8533333333333334,
+  "n": 600,
+  "acc_image": 0.8317757009345794,
+  "acc_patient": 0.8781362007168458,
+  "cerr_median": 0.025447827849309428
+ },
+ "dev_pair_argmax": {
+  "acc": 0.8266666666666667,
+  "n": 600,
+  "acc_image": 0.794392523364486,
+  "acc_patient": 0.8637992831541219,
+  "cerr_median": 0.030769869743470582
+ },
+ "dev_mirror_soft": {
+  "acc": 0.96,
+  "n": 400,
+  "acc_image": null,
+  "acc_patient": 0.96,
+  "cerr_median": 0.011031157457216003
+ },
+ "dev_mirror_thresh": {
+  "acc": 0.9625,
+  "n": 400,
+  "acc_image": null,
+  "acc_patient": 0.9625,
+  "cerr_median": 0.01214925942161357
+ },
+ "dev_mirror_argmax": {
+  "acc": 0.93,
+  "n": 400,
+  "acc_image": null,
+  "acc_patient": 0.93,
+  "cerr_median": 0.017326387368920396
+ },
+ "dev_d4_img_soft": {
+  "acc": 0.8475,
+  "n": 400,
+  "acc_image": 0.8475,
+  "acc_patient": null,
+  "cerr_median": 0.03292429671498648
+ },
+ "dev_d4_img_thresh": {
+  "acc": 0.855,
+  "n": 400,
+  "acc_image": 0.855,
+  "acc_patient": null,
+  "cerr_median": 0.02694818514935905
+ },
+ "dev_d4_img_argmax": {
+  "acc": 0.83,
+  "n": 400,
+  "acc_image": 0.83,
+  "acc_patient": null,
+  "cerr_median": 0.03254917917771163
+ },
+ "dev_d4_pat_soft": {
+  "acc": 0.855,
+  "n": 400,
+  "acc_image": null,
+  "acc_patient": 0.855,
+  "cerr_median": 0.028967391999929135
+ },
+ "dev_d4_pat_thresh": {
+  "acc": 0.845,
+  "n": 400,
+  "acc_image": null,
+  "acc_patient": 0.845,
+  "cerr_median": 0.02311414905517556
+ },
+ "dev_d4_pat_argmax": {
+  "acc": 0.835,
+  "n": 400,
+  "acc_image": null,
+  "acc_patient": 0.835,
+  "cerr_median": 0.02783772898548123
+ }
+}

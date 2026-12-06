@@ -1,0 +1,94 @@
+\section{Benchmark details}
+\label{supp:data}
+
+\paragraph{Source data and display convention}
+We build our slices from TotalSegmentator v2 \citep{wasserthal2023totalsegmentator} (1{,}228 CT volumes, CC BY 4.0).
+We keep the 698 studies whose study type contains abdomen, thorax or polytrauma. Of these, 697 yielded at least one
+eligible slice. Each volume and its 117 segmentation masks are reoriented to canonical RAS+ and rendered in standard
+radiological display:
+\begin{itemize}
+  \item screen-left is the patient's right;
+  \item axial images show anterior at the top;
+  \item coronal images show superior at the top.
+\end{itemize}
+We extract axial slices every 6\,mm and four coronal slices between 30\% and 70\% of the anterior--posterior body
+extent. Slices are rendered with a soft-tissue window (level 40\,HU, width 400\,HU), padded to square and resized to
+$512\times512$. Label ids follow the MIRP structure table \citep{wolf2025mirp}, with vertebrae and ribs grouped.
+
+The display convention was verified on every slice:
+\begin{itemize}
+  \item the liver lies screen-left of the spleen in 10{,}592/10{,}592 slices containing both;
+  \item the stomach lies anterior to the vertebrae in 10{,}642/10{,}642 axial slices containing both;
+  \item the liver lies above the urinary bladder in 748/748 coronal slices containing both.
+\end{itemize}
+The resulting 54{,}342 slices are split by subject using the official TotalSegmentator partition: 610 train
+(47{,}123 slices), 32 development (2{,}492) and 55 test subjects (4{,}727). For modality transfer we apply the same
+pipeline, with percentile intensity scaling, to TotalSegmentator-MRI (298 subjects, 5{,}352 slices), which is never
+used for training.
+
+\paragraph{Questions}
+\begin{itemize}
+  \item \textbf{Eligible pairs.} A pair $(A,B)$ is eligible if each structure forms a single connected component of at
+        least 150 pixels and the centroid separation along the queried axis is at least 12 pixels.
+  \item \textbf{Display transform.} Each displayed slice carries a random display transform $g\in D_4$.
+  \item \textbf{Image-frame questions} use on-screen relations and instruct the model to ignore anatomical
+        correctness, as in MIRP.
+  \item \textbf{Patient-frame questions} include a natural-language statement of $g$ (e.g.\ ``The slice has been
+        flipped horizontally and then rotated 90 degrees clockwise relative to standard radiological orientation'')
+        and use anatomical relations.
+  \item \textbf{Balance and format.} Labels are balanced. The answer format alternates between ``0/1'' and
+        ``Yes/No''.
+\end{itemize}
+All sets are generated from fixed seeds; a hash of every set's content is logged by each run.
+
+\paragraph{Evaluation splits}
+Besides an in-distribution test set (\texttt{test\_id}, 3{,}000 items), five generalization splits are pre-registered
+(protocol v1.0, before any training):
+\begin{enumerate}
+  \item \texttt{test\_pair}: structure pairs held out from training by name hash (15\% of pairs);
+  \item \texttt{test\_para}: held-out paraphrase templates and held-out orientation statements, including
+        argument-swapped phrasings;
+  \item \texttt{test\_syn}: held-out lexical variants of structure names (e.g.\ ``IVC'', ``suprarenal gland'');
+  \item \texttt{test\_mirror}: mirrored anatomy, a situs-inversus-like simulation. The slice is mirrored before the
+        declared display transform, and only structures whose names carry no side are queried, so the answer
+        contradicts the population prior whenever the queried axis is lateral;
+  \item \texttt{test\_mri}: TotalSegmentator-MRI.
+\end{enumerate}
+
+Two further diagnostics complete the benchmark:
+\begin{itemize}
+  \item \texttt{test\_d4\_img} and \texttt{test\_d4\_pat} each contain 150 groups. A group is one slice, pair,
+        relation and template rendered under all eight display transforms. The correct image-frame answers are
+        equivariant across a group, and the patient-frame answers invariant.
+  \item \texttt{test\_presence} asks non-spatial presence questions.
+\end{itemize}
+An item is a \emph{conflict} item when its correct answer differs from the answer in canonical display; for these
+items, recalling anatomy is not enough.
+
+\paragraph{Unseen-scan test set (TotalSeg-RP-New)}
+The splits above were used to evaluate our first design (Section~VII of the main paper). For the final comparison we
+therefore built a new test set before any model had seen it. It contains 530 TotalSegmentator subjects that are not
+among the 698 selected studies and come from study types never used for training or development: neck, head/neck
+angiography, pelvis, cardiac, spine and whole-body angiography. The subjects yield 21{,}336 slices, prepared exactly as
+above. From them we generate, with the same generators and new seeds:
+\begin{itemize}
+  \item \texttt{new\_id} (3{,}000 items from 474 subjects; training templates and structure names);
+  \item \texttt{new\_para} (1{,}500; held-out templates);
+  \item \texttt{new\_syn} (1{,}500; held-out structure names);
+  \item \texttt{new\_mirror} (1{,}000; mirrored anatomy);
+  \item \texttt{new\_d4\_img} and \texttt{new\_d4\_pat} (150 groups of eight transforms each).
+\end{itemize}
+For the exploratory parser study (Section~\ref{sec:res-v22}) we additionally wrote, before those runs, 30 new
+phrasings (three per relation), eight new orientation statements (one per display transform) and two prompt
+wrappers. From these we generated \texttt{new\_pros} (1{,}500 plain items) and \texttt{new\_pros\_wrap} (1{,}500
+items, all inside a wrapper) on the same scans.
+
+\paragraph{External benchmarks}
+\begin{itemize}
+  \item MIRP RQ1 and RQ2 (dot markers) \citep{wolf2025mirp}: official items and one-shot prompt, unchanged.
+  \item General capability: the closed yes/no test questions of SLAKE \citep{liu2021slake} ($n=355$) and VQA-RAD
+        \citep{lau2018vqarad} ($n=251$).
+  \item Clinical laterality: the 38 of these questions that mention a side are evaluated before and after
+        horizontally mirroring the image while swapping ``left'' and ``right'' in the question. Under standard display
+        convention the answer must not change.
+\end{itemize}
