@@ -1,0 +1,25 @@
+\section{Discussion}
+\label{sec:discussion}
+\paragraph{Geometry outside the language model} Supplying geometry to a frozen language model did not work; computing
+the relation outside it did. The conflict-item analysis shows why: LoRA, trained on the same counterfactual items,
+largely learned canonical anatomy and is near or below chance when the displayed geometry contradicts it, whereas
+ARPM's accuracy does not depend on this. Clinically these are the cases that matter: flipped or rotated exports,
+unusual acquisitions and mirrored anatomy. ARPM needs the display orientation to be stated, but in practice it is
+available without the model, from DICOM orientation tags and the viewer, so the exact frame mapping can be applied
+automatically. The applicability gate makes the module safe to attach, leaving general answers unchanged.
+
+\paragraph{Remaining weaknesses} The patient-frame loss is a localization limit: the set rewards canonical answers, and
+the true parse does not help, so a fallback to the backbone's prior when grounding confidence is low is a natural
+extension. Wording errors are parsing errors; parser augmentation brought ARPM level with, but not above, LoRA trained
+on the same text. With visual dot markers, LoRA remains better because ARPM locates structures by name only.
+
+\paragraph{Protocol history} ARPM's final design was conceived after the first design's test results were known. To
+limit this, it was developed on the development split only, frozen under a commit hash, and evaluated once on a test
+set built after the freeze; its results on earlier splits are reported separately. A pre-registered probe gate failed
+(67.2\%, then 78.3\% with a declared stronger probe), and the grounding go/no-go passed narrowly (85.5\% against
+85\%). All deviations are listed in the supplement.
+
+\paragraph{Limitations} Questions are binary, about 2-D CT slices, with the orientation stated; report generation was
+not evaluated. Parser and grounding cover 71 TotalSegmentator structures. Display transforms and mirrored anatomy are
+simulated, and the real laterality flip test is small ($n=38$). Only the primary backbone has three seeds, and
+grounding labels are partly model-generated.

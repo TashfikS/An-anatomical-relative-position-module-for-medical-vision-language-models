@@ -1,0 +1,39 @@
+\section{Protocol history and deviations}
+\label{supp:protocol}
+\paragraph{Protocol}
+The study followed a written, version-controlled protocol in three parts. Every entry was committed before the runs it
+governs, and every later change is a dated amendment.
+\begin{itemize}
+  \item \textbf{Part I} pre-registered the benchmark, the baselines and a first design that injects geometric evidence
+        tokens into the frozen language model (ARPM-tok). It also fixed a stopping rule. That rule was met
+        (Section~VII of the main paper).
+  \item \textbf{Part II} was written before any code of the final design. All development used a 32-subject
+        development split only. Two go/no-go stages decided whether to proceed: grounding accuracy with the true
+        parse of at least 85\%, and a win over LoRA on at least three of five development analyses. The design was then
+        frozen (identified by a commit hash that every final run logs) and evaluated once. The primary statistical
+        family and the method-claim rule were committed before the first final result.
+  \item \textbf{Part III} declared the exploratory follow-ups before they were run: the parser augmentation, the
+        second architecture, the stronger LoRA variants and the grounding-feature ablation.
+\end{itemize}
+Every run logs a content hash of each evaluation set, and all compared runs evaluate identical items.
+\paragraph{Protocol history and deviations}
+We report the full history so that readers can weigh the evidence.
+\begin{itemize}
+  \item \textbf{Part I gate.} The pre-registered headroom gate required a linear probe on the frozen visual tokens to
+        reach 85\% relation accuracy. It reached 67.2\% (image frame). Before any model result had been inspected, we
+        recorded this and declared a stronger probe, which reached 78.3\%. The pre-registered comparison with LoRA was
+        kept as the deciding criterion.
+  \item \textbf{Part I outcome.} ARPM-tok reached 52.4\% on the in-distribution test split, and its stopping rule was
+        met. We report it as an ablation.
+  \item \textbf{Part II is a post-hoc design.} It was conceived after the Part I test results were known. To prevent
+        this from inflating the results, it was developed on the development split only, frozen under a commit hash
+        before any final run, and evaluated once on a test set built after the freeze (TotalSeg-RP-New) and on MIRP.
+        Its results on the Part I splits are reported separately and flagged as previously used.
+  \item \textbf{Stage A passed narrowly.} The rule did not specify a centroid readout. Two of the three readouts
+        passed (86.3 and 85.5\%; argmax 83.8\%), and we report all three.
+  \item \textbf{Run-level deviations.} The MedGemma runs used bf16 on Colab instead of the planned fp32 on Kaggle,
+        because fp32 was too slow. One MedGemma run was evaluated in two parts from its saved module after a
+        disconnection; the reloaded module reproduced the saved predictions exactly. A lost MedGemma LoRA run was
+        repeated with the identical recipe. Each deviation was recorded in the protocol when it occurred, together with
+which results had been seen by then.
+\end{itemize}

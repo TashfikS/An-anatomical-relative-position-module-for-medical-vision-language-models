@@ -1,0 +1,149 @@
+\section{Method}
+\label{sec:method}
+
+\subsection{Problem setting}
+A frozen vision-language model (VLM) $\mathcal{M}$ receives an image $I$ and a question $q$. The question asks whether
+structure $A$ lies in direction $r$ of structure $B$. The direction is expressed either in the \emph{image frame}
+(left/right/above/below on the screen) or in the \emph{patient frame} (patient-left/right, anterior/posterior,
+superior/inferior). Patient-frame questions are only answerable when the display orientation is known. In our
+setting, $q$ states the orientation as one of the eight elements $g\in D_4$ of the dihedral group (rotations by
+multiples of $90^\circ$, optionally composed with a horizontal mirror) relative to standard radiological display.
+Write $\mathbf{c}_A,\mathbf{c}_B\in[0,1]^2$ for the displayed centroids and $\boldsymbol{\Delta}=\mathbf{c}_A-\mathbf{c}_B$.
+The image-frame answer is the sign of one component of $\boldsymbol{\Delta}$. The patient-frame answer is the sign of
+one component of $R_g^{-1}\boldsymbol{\Delta}$, where $R_g$ is the $2\times2$ signed permutation matrix of $g$ acting on
+centred display coordinates. Answering correctly therefore requires three things: grounding both structures, keeping
+image and patient frames apart, and applying the declared transformation. Recalling where a structure usually lies
+does not suffice. This is the failure mode documented by \citet{wolf2025mirp}.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/method.pdf}
+\caption{ARPM on a TotalSeg-RP slice displayed with a horizontal flip. The backbone stays frozen. The parser reads the
+two structures, the relation, the frame and the declared transform $g$ from the language model's question states. The
+grounding branch predicts occupancy maps on the vision encoder's $32\times32$ patch grid; the inset shows the
+reference masks and centroids of the two structures for illustration. The reasoner undoes $g$ exactly and returns the
+verdict $m$. Fusion combines $m$ with the backbone's answer, and the applicability gate passes non-spatial questions
+through unchanged.}
+\label{fig:method}
+\end{figure*}
+
+\subsection{Design principle}
+Two diagnostics on a 7B backbone (Section~\ref{sec:results}) motivate the design.
+\begin{itemize}
+  \item Even \emph{exact} centroids, supplied either as text or as learned evidence tokens, do not let the frozen
+        language model answer reliably (55.2\% and 68.9\%).
+  \item The coarse visual tokens of the language model support only weak grounding (median centroid error
+        $\approx$0.16 of the image width).
+\end{itemize}
+ARPM therefore does not ask the frozen language model to carry out geometry. It \emph{parses} the question from the
+frozen model's own hidden states, \emph{grounds} the named structures on dense frozen vision-encoder features,
+\emph{computes} the relation with an exact group operator, and \emph{fuses} the result with the backbone's answer. An
+applicability gate returns the backbone's own answer for questions that are not spatial
+(Fig.~\ref{fig:method}). Every backbone weight stays fixed.
+
+\subsection{Anatomical relative-position module (ARPM)}
+
+\paragraph{Inputs}
+A single no-gradient forward pass of $\mathcal{M}$ over $[I,q]$ provides:
+\begin{itemize}
+  \item $\mathbf{Q}\in\mathbb{R}^{T\times D}$, the hidden states of the question tokens at language-model layer
+        $\ell_q=16$;
+  \item $z_{0}=\log P_{\mathcal{M}}(\text{yes})-\log P_{\mathcal{M}}(\text{no})$, the backbone's answer log-odds over the
+        two answer tokens of the requested format.
+\end{itemize}
+From the same frozen vision encoder, we read pre-merger patch features
+$\mathbf{F}^{(l)}\in\mathbb{R}^{G\times G\times C}$ at blocks $l\in\{7,15,23,31\}$ ($G=32$ at $448$\,px, $C=1280$ for
+Qwen2.5-VL). The encoder processes patches in attention-window order. We undo this permutation and verify the layout
+exactly: regrouping our features and applying the model's own patch merger reproduces the encoder output with zero
+difference.
+
+\paragraph{Question parser}
+Four learned slots (\emph{subject}, \emph{object}, \emph{relation}, \emph{orientation}) cross-attend over a projection
+of $\mathbf{Q}$ through a two-layer transformer decoder ($d=512$). Linear heads give four distributions:
+\begin{itemize}
+  \item $\boldsymbol{\pi}_A,\boldsymbol{\pi}_B\in\Delta^{K}$ over the $K=71$ structure classes;
+  \item $\boldsymbol{\pi}_r$ over ten directional relations, \emph{presence}, and \emph{none} (not a spatial question);
+  \item $\boldsymbol{\pi}_g\in\Delta(D_4)$ over the declared display transform.
+\end{itemize}
+Because the parser reads the backbone's contextual states rather than surface strings, paraphrases and synonyms are
+handled by the backbone's own language understanding.
+
+\paragraph{Dense grounding}
+Each feature level is layer-normalised and projected to 256 channels; the levels are summed and a learned 2-D position
+embedding is added. Four residual $3\times3$ convolution blocks (GroupNorm, GELU) and a $1\times1$ convolution give a
+map $\mathbf{U}\in\mathbb{R}^{256\times G\times G}$. Occupancy for every class $k$ is
+$P_{k,n}=\sigma(\mathbf{e}_k^\top\mathbf{u}_n/\sqrt{256}+b)$, with learned class embeddings $\mathbf{e}_k$. Centroids use
+a smooth threshold,
+\begin{equation}
+\begin{aligned}
+\hat{\mathbf{c}}_k&=\frac{\sum_n w_{k,n}\,\mathbf{x}_n}{\sum_n w_{k,n}},\\
+w_{k,n}&=P_{k,n}\,\sigma\!\big(20(P_{k,n}-\tfrac12)\big)+10^{-3}P_{k,n},
+\end{aligned}
+\end{equation}
+where $\mathbf{x}_n$ is the centre of cell $n$ in normalised display coordinates. Presence is
+$\rho_k=\max_n P_{k,n}$. The queried structures are read out softly, as
+$\hat{\mathbf{c}}_A=\sum_k\pi_A(k)\,\hat{\mathbf{c}}_k$ and analogously for $B$, so the whole module is differentiable.
+
+\paragraph{Exact geometric reasoner}
+With $\hat{\boldsymbol{\Delta}}=\hat{\mathbf{c}}_A-\hat{\mathbf{c}}_B$, the patient-frame displacement is
+$\hat{\boldsymbol{\Delta}}_{\mathrm{pat}}=\sum_g\pi_g(g)\,R_g^{-1}\hat{\boldsymbol{\Delta}}$. The matrices
+$R_g^{-1}$ are fixed constants. Each relation $r$ has a fixed axis $a_r$ and sign $s_r$, and is read from
+$\hat{\boldsymbol{\Delta}}$ (image frame) or from $\hat{\boldsymbol{\Delta}}_{\mathrm{pat}}$ (patient frame). The
+module's log-odds are
+\begin{equation}
+\begin{aligned}
+m={}&\big(1-\pi_r(\text{pres})\big)\,\kappa\,\frac{\sum_{r\in\mathcal{R}}\pi_r(r)\,s_r\,[\hat{\boldsymbol{\Delta}}_{f(r)}]_{a_r}}{\sum_{r\in\mathcal{R}}\pi_r(r)}\\
+&+\pi_r(\text{pres})\,\alpha\,\Big(\textstyle\sum_k\pi_A(k)\rho_k-\tau\Big),
+\end{aligned}
+\end{equation}
+with learned temperature $\kappa$ and presence parameters $\alpha,\tau$. Given a confident parse, $m$ is exactly
+equivariant (image frame) or invariant (patient frame) under all eight display transforms. This holds by
+construction: no augmentation is needed to learn it.
+
+\paragraph{Late fusion and applicability gate}
+With grounding confidence $\gamma=\min\big(\sum_k\pi_A(k)\rho_k,\ \sum_k\pi_B(k)\rho_k\big)$, the fused log-odds are
+\begin{equation}
+\tilde z=w_1z_0+w_2m+w_3\,m\gamma+w_4\gamma+w_0 .
+\end{equation}
+The output is $z=\pi_r(\text{none})\,z_0+\big(1-\pi_r(\text{none})\big)\,\tilde z$. For a question parsed as
+non-spatial, the backbone's own answer is therefore returned unchanged.
+
+\subsection{Training}
+Only ARPM's parameters are trained (14.46\,M with Qwen2.5-VL and Lingshu, 13.80\,M with MedGemma); the backbone is
+never updated. Training uses two stages.
+
+\paragraph{Grounding pre-training}
+The grounding branch is first trained alone on the training slices: 6{,}000 steps, batch 16, random $D_4$ display
+transforms, AdamW at $10^{-3}$ with cosine decay. The loss on all $K$ occupancy maps is a class-balanced BCE (positive
+weight 3) plus Dice, against the area fraction of each TotalSegmentator mask in every cell.
+
+\paragraph{Joint training}
+The full module is then trained for one epoch on exactly the 16{,}000 counterfactual training items used for every
+baseline (batch 8, AdamW; $3\times10^{-4}$ for parser and fusion, $10^{-4}$ for the grounding branch). The objective is
+\begin{equation}
+\begin{aligned}
+\mathcal{L}={}&\mathcal{L}_{\mathrm{BCE}}(z)+\mathcal{L}_{\mathrm{BCE}}(m)+\mathcal{L}_{\mathrm{ground}}\\
+&+\tfrac12\big(\mathcal{L}_{A}+\mathcal{L}_{B}+\mathcal{L}_{r}+\mathcal{L}_{g}\big)+\tfrac12\,\mathcal{L}_{\mathrm{none}} .
+\end{aligned}
+\end{equation}
+\begin{itemize}
+  \item $\mathcal{L}_{A},\mathcal{L}_{B},\mathcal{L}_{r},\mathcal{L}_{g}$ supervise the parser from the generating
+        template.
+  \item The auxiliary loss on $m$ keeps the module's own verdict calibrated.
+  \item $\mathcal{L}_{\mathrm{none}}$ is a cross-entropy on two non-spatial questions per step, drawn from the
+        \emph{training} splits of SLAKE and VQA-RAD, excluding questions with spatial wording. Their test splits are used only to
+        measure preservation.
+\end{itemize}
+
+\subsection{Ablations}
+We ablate the components that carry the design:
+\begin{itemize}
+  \item \textbf{Evidence-token injection} (ARPM-tok): our first design, which passes frame-mapped geometry to the
+        frozen language model as gated evidence tokens instead of computing the answer. It is reported with its
+        oracle-centroid upper bound.
+  \item \textbf{Parser vs.\ grounding:} the same trained module evaluated with the ground-truth parse.
+  \item \textbf{Fusion and gate:} the module verdict $m$ alone vs.\ the fused output $z$.
+  \item \textbf{Grounding features:} the same grounding head and training on the language model's own
+        $16\times16$ image-token states instead of the encoder's $32\times32$ patch features
+        (Section~\ref{sec:res-errors}).
+\end{itemize}

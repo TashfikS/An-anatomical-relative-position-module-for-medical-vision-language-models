@@ -1,0 +1,48 @@
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Spatial reasoning failures of medical VLMs}
+MIRP~\citep{wolf2025mirp} asks whether one TotalSegmentator-labelled structure lies left of, right of, above or below
+another on randomly flipped and rotated CT slices. All tested VLMs perform at near chance and default to anatomical
+priors. Marker overlays help only partly. MIS-Ground~\citep{yu2026misground} extends such tests to MRI and CT volumes,
+contrasts storage with viewing conventions, and proposes MIS-SemSam, an inference-time decoding rule that aggregates
+probability over semantically similar tokens. Related benchmarks probe 3D CT spatial VQA~\citep{monon2026ctspatialvqa},
+spatial reasoning in medical MLLMs~\citep{trinh2026spatialmed}, robustness to broken visual
+evidence~\citep{jiang2026medvigil} and rotation sensitivity~\citep{monjoree2026rotation}. In natural images, the
+spatial blindspot of VLMs has been traced to how visual position is encoded and read
+out~\citep{alam2026blindspot,cui2026leftright}. These works diagnose the problem; ARPM is a remedy that leaves the
+model frozen.
+
+\paragraph{Anatomy-grounded medical VLMs}
+AnatomiX~\citep{hashmi2026anatomix} trains a chest-radiograph MLLM with anatomy-grounded, multi-stage supervision.
+ORGANIC3D~\citep{liu2026organic3d} does the same for 3D CT with organ-level grounding, and DCP-PD~\citep{wang2026dcppd}
+injects outputs of external classifiers through prompts. Grounding-oriented segmentation and localization
+models~\citep{trinh2025prsmed,li2025rau,farooq2025localizationlens} improve where-is-it ability. None of these methods
+keeps the backbone frozen, and none models the reference frame of a relational query.
+
+\paragraph{Explicit geometry for VLM spatial reasoning}
+\citet{abel2026modularagent} answer MIRP questions with a trained detector followed by deterministic geometric rules
+and report 94.1\% on held-out RQ1 items. The VLM serves only as the interface, and the method's own error analysis
+attributes most failures to localization and question parsing. We re-implement this design (segmenter + rules + VLM
+fallback parser) as a reference baseline on our generalization splits. ARPM keeps the explicit geometry of this design but learns both
+of its other parts inside the frozen VLM: the parser reads the model's own question states, and grounding uses the
+model's own vision-encoder features, so no separate detector or rule grammar is needed at inference. In natural images, explicit 3D or depth tokens
+have been fed to fine-tuned VLMs~\citep{chen2024spatialvlm,cheng2024spatialrgpt,huang2025threedrs,zhao2025spacemind,hu2025g2vlm}.
+GeoReader~\citep{li2026georeader} injects learned geometry tokens with question-conditioned gating, but fine-tunes the
+language model. ARPM differs in three respects: the backbone is frozen throughout; the frame transformation is an exact
+group action rather than a learned map; and both the requested frame and the declared orientation are read from the
+question.
+
+\paragraph{Anatomical position encodings and equivariance}
+Self-supervised anatomical embeddings~\citep{yan2022sam,liu2021same}, body-part regression~\citep{yan2018bpr} and
+anatomical positional embeddings~\citep{goncharov2024ape} encode where a voxel lies in the body. They operate in a
+canonical frame and do not address display transformations. Group-equivariant networks~\citep{cohen2016gcnn} build
+symmetry into convolutions. We use the same principle only at the level of the extracted displacement, which suffices
+to make the relational evidence transform exactly with the display.
+
+\paragraph{Parameter-efficient adaptation}
+LoRA~\citep{hu2021lora} and QLoRA~\citep{dettmers2023qlora} adapt the backbone's weights. Counterfactual fine-tuning
+of VLMs~\citep{zhang2025cfvlm} trains them to tell apart minimally different image--text pairs. We therefore compare
+against LoRA with the same and with four times the trainable-parameter budget, trained on identical counterfactual
+items. We additionally give LoRA the same mask-derived supervision as ARPM, in the form of centroid-prediction text
+targets.

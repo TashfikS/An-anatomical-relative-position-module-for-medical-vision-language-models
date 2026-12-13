@@ -1,0 +1,36 @@
+\section{Introduction}
+\label{sec:intro}
+Relative position is central to radiological communication: a lesion lies \emph{left} of the midline, a catheter tip
+\emph{superior} to the carina. A vision-language model (VLM) that writes or checks such statements must find the named
+structures and bind their geometry to the correct reference frame. The frame matters because display is a convention.
+Screen-left is the patient's right only in standard orientation, images may be exported flipped or rotated, and anatomy
+itself may be mirrored (situs inversus).
+
+Current VLMs fail at this binding. On MIRP~\citep{wolf2025mirp}, models such as GPT-4o answer relative-position
+questions on flipped and rotated CT slices at close to chance and fall back on the canonical anatomical relation.
+MIS-Ground~\citep{yu2026misground} reports the same on MRI and CT. Existing remedies either rescore answers at
+inference time~\citep{yu2026misground}, which adds no geometric information, fine-tune the backbone with heavy
+anatomy-grounded supervision~\citep{hashmi2026anatomix,liu2026organic3d}, or answer with an external detector and
+rules~\citep{abel2026modularagent}, which bypasses the VLM.
+
+We start from a negative result. Exact centroids of both structures, given to a frozen 7B VLM as text or as learned
+evidence tokens, do not let it answer reliably (55.2\% and 68.9\%). We therefore move geometry out of the language
+model. The \emph{Anatomical Relative-Position Module} (ARPM, 14.5\,M parameters) \emph{parses} the question from the
+frozen model's hidden states, \emph{grounds} both structures on dense features of the frozen vision encoder,
+\emph{computes} the relation with an exact dihedral-group operator, and \emph{fuses} its verdict with the backbone's
+answer. Because the frame mapping is exact, the verdict transforms correctly under every declared flip and rotation by
+construction, and an applicability gate leaves non-spatial questions unchanged.
+
+Our contributions are:
+\begin{enumerate}
+  \item a frozen-backbone module that separates parsing, grounding and exact frame-aware reasoning, so that each error
+        can be attributed to parsing or localization;
+  \item TotalSeg-RP, a benchmark with declared display transforms, image- vs.\ patient-frame questions, held-out
+        wordings and mirrored anatomy, plus a test set of 530 subjects from unseen study types built after the design
+        was frozen;
+  \item an evaluation under a written, version-controlled protocol against prompting, decoding, LoRA (matched and
+        four-times budget, with the same mask supervision and text augmentation) and a segmenter-plus-rules agent, on
+        three backbones. ARPM beats parameter-matched LoRA on the main set (+6.8 points), synonyms, mirrored anatomy
+        (+16.6) and image-frame display transforms (+25.4), preserves general medical VQA, and is worse on
+        patient-frame display transforms; all outcomes are reported.
+\end{enumerate}

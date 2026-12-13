@@ -1,0 +1,76 @@
+\section{Experimental setup}
+\label{sec:setup}
+
+\paragraph{Protocol}
+The study followed a written, version-controlled protocol in three parts. Every entry was committed before the runs it
+governs, and every later change is a dated amendment.
+\begin{itemize}
+  \item \textbf{Part I} pre-registered the benchmark, the baselines and a first design that injects geometric evidence
+        tokens into the frozen language model (ARPM-tok). It also fixed a stopping rule. That rule was met
+        (Section~\ref{sec:discussion}).
+  \item \textbf{Part II} was written before any code of the final design. All development used a 32-subject
+        development split only. Two go/no-go stages decided whether to proceed: grounding accuracy with the true
+        parse of at least 85\%, and a win over LoRA on at least three of five development analyses. The design was then
+        frozen (identified by a commit hash that every final run logs) and evaluated once. The primary statistical
+        family and the method-claim rule were committed before the first final result.
+  \item \textbf{Part III} declared the exploratory follow-ups before they were run: the parser augmentation, the
+        second architecture, the stronger LoRA variants and the grounding-feature ablation.
+\end{itemize}
+Every run logs a content hash of each evaluation set, and all compared runs evaluate identical items.
+
+\paragraph{Backbones}
+\begin{itemize}
+  \item \textbf{Primary:} Qwen2.5-VL-7B-Instruct~\citep{bai2025qwen25vl}, three seeds.
+  \item \textbf{Same architecture, medical:} Lingshu-7B~\citep{xu2025lingshu}, one seed.
+  \item \textbf{Different architecture, medical:} MedGemma-4B-IT~\citep{sellergren2025medgemma}, which pairs a SigLIP
+        encoder with a Gemma\,3 decoder; one seed.
+\end{itemize}
+Qwen-family models receive $448\times448$ images. Their encoder yields a $32\times32$ patch grid, which the patch merger
+reduces to $16\times16$ language-model tokens. MedGemma receives $896\times896$ images; its $64\times64$ SigLIP grid is
+average-pooled $2\times2$ to $32\times32$. For MedGemma, ARPM reads encoder layers 6, 13, 20, 26 and decoder layer 19
+of 34, at the same relative depths as for Qwen. Qwen-family models run in fp16 on two NVIDIA T4 GPUs. MedGemma runs in
+its native bf16 on one NVIDIA L4 or A100.
+
+\paragraph{Compared methods}
+All trained methods use the same 16{,}000 counterfactual training items for one epoch (2{,}000 steps of batch size 8).
+They share AdamW (weight decay 0.01), a linear warm-up over 200 steps followed by cosine decay, and gradient clipping at
+norm 1.
+\begin{enumerate}
+  \item \emph{Zero-shot, orientation in prompt.} The frozen backbone receives exactly ARPM's prompt, which states the
+        requested frame and the declared display transform in words.
+  \item \emph{Oracle coordinates as text.} The ground-truth centroids of both structures are appended to the prompt as
+        percentages of image width and height. This bounds what textual coordinates can provide.
+  \item \emph{MIS-SemSam}~\citep{yu2026misground}, re-implemented from the paper's equations. Answer-token
+        probabilities are rescored with cosine-weighted mass over each token's $K=16$ nearest content-token neighbours
+        in the input-embedding space.
+  \item \emph{LoRA}~\citep{hu2021lora}, rank 8, on all attention and MLP projections of the language model;
+        $\alpha=16$, dropout 0.05, learning rate $10^{-4}$. It has 20.2\,M trainable parameters with Qwen2.5-VL (ARPM:
+        14.5\,M) and 14.9\,M with MedGemma (ARPM: 13.8\,M).
+  \item \emph{LoRA, rank 32}: four times the budget; one seed.
+  \item \emph{LoRA + localization text}: each training item is paired with an item that asks for the centroid of the
+        queried structure as text, so LoRA receives the same mask-derived supervision as ARPM; one seed.
+  \item \emph{Segmenter + rules agent}, following \citet{abel2026modularagent}. A 2D U-Net is trained on the same
+        training slices with random $D_4$ augmentation. A rule parser over the training templates extracts the
+        structures, relation, frame and declared orientation, with the frozen VLM as fallback JSON parser. The answer
+        follows from deterministic geometry on the predicted mask centroids. Unparseable questions count as errors.
+  \item \emph{ARPM-tok}, our Part~I design, reported as an ablation with its oracle-centroid upper bound.
+  \item \emph{ARPM} (Section~\ref{sec:method}), written ARPM\,v2 in results and tables to distinguish it from
+        ARPM-tok. ARPM\,v2.2 denotes the same frozen design with parser-augmented training text
+        (Section~\ref{sec:res-v22}).
+\end{enumerate}
+
+\paragraph{Metrics and statistics}
+Answers are scored at the first answer position by comparing the probabilities of the format's two answer tokens. For
+ARPM, the fused log-odds $z$ decide. We report:
+\begin{itemize}
+  \item accuracy, as mean $\pm$ s.d.\ over seeds and as the per-item majority vote over seeds;
+  \item eight-transform consistency: the fraction of $D_4$ groups answered correctly under all eight transforms;
+  \item preservation: accuracy on the SLAKE and VQA-RAD closed questions and on the laterality flip test, compared
+        with the frozen backbone.
+\end{itemize}
+The primary comparison is ARPM against rank-8 LoRA on seven sets: the six TotalSeg-RP-New sets and MIRP RQ1. Each set
+is tested with an exact McNemar test on the per-item majority vote over three seeds, with Holm correction over the
+seven sets. The accuracy difference gets a 95\% cluster-bootstrap interval (10{,}000 resamples; clusters are subjects,
+or source scans for MIRP). The method claim required, by pre-specified rule, a significant improvement on at least four
+of the seven sets, including \texttt{new\_id}. Single-seed comparisons (other backbones, other LoRA variants) use exact
+McNemar tests on paired items. Holm correction is applied within each declared family and stated with each result.

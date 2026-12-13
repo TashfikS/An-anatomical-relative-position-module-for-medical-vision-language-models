@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+build/
+kout/
+results/**/*.jsonl
+results/**/*.json.uncompressed
+paper/*.aux
+paper/*.log
+paper/*.bbl
+paper/*.blg
+.venv/

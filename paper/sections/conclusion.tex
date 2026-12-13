@@ -1,0 +1,12 @@
+\section{Conclusion}
+\label{sec:conclusion}
+Frozen medical VLMs answer relative-position questions about displayed images close to chance. Supplying exact
+geometry to their language model does not fix this. ARPM instead parses the question with the frozen model, grounds the
+structures on its frozen vision encoder, computes the relation in the requested frame with an exact dihedral-group
+operator, and fuses the verdict with the backbone's answer. On unseen scans, the frozen ARPM design beat
+parameter-matched LoRA on four of seven pre-specified sets with three seeds on the primary backbone. In single-seed
+runs it transferred to a second architecture, MedGemma, where it beat LoRA on six of seven sets. General medical VQA
+was left unchanged. Its advantage lies in the cases that matter clinically: where the displayed geometry contradicts
+canonical anatomy, ARPM stays accurate and LoRA falls to chance. Its limits are equally clear: localization under
+transformed patient-frame displays, and parsing of unfamiliar wordings. Code, protocol and all evaluation items will be
+released.

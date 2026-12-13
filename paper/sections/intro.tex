@@ -1,0 +1,64 @@
+\section{Introduction}
+\label{sec:intro}
+
+Relative position is a core part of radiological communication. A report says that a lesion is \emph{left} of the
+midline, a catheter tip lies \emph{superior} to the carina, a mass sits \emph{anterior} to the psoas. Any vision-language
+model (VLM) that generates or checks such statements must answer two questions correctly: where the named structures
+are in the image, and in which reference frame the statement is made. The frame matters because radiological display
+is a convention. Screen-left is the patient's right only when the image is shown in standard orientation; images may
+be stored, exported or displayed flipped or rotated, and anatomy itself may be mirrored (situs inversus). Errors of
+laterality are therefore not just failures to recognise anatomy. They are failures to bind geometry to the correct
+frame.
+
+Current open VLMs fail at exactly this binding. \citet{wolf2025mirp} showed with the MIRP benchmark that GPT-4o,
+Llama-3.2, Pixtral and others answer relative-position questions on randomly flipped and rotated CT slices at close to
+chance (49--51\%). The models tend to report the canonical anatomical relation instead of what the image shows. We
+replicate this with two open 7B backbones under MIRP's official protocol. On all 4{,}878 RQ1 items,
+Qwen2.5-VL-7B~\citep{bai2025qwen25vl} reaches 49.5--51.2\% and the medical Lingshu-7B~\citep{xu2025lingshu}
+50.3--50.9\%, depending on prompt order. MIS-Ground~\citep{yu2026misground} reports the same pattern on knee MRI and
+CT, and finds that visual prompts can make it worse when the storage orientation differs from the viewing convention.
+
+Existing remedies take three routes, each with a cost.
+\begin{itemize}
+  \item \emph{Inference-time} methods (marker prompting~\citep{wolf2025mirp}, semantic sampling~\citep{yu2026misground})
+        need no training but cannot add geometric information the model does not use.
+  \item \emph{Agentic} pipelines that compute geometry outside the VLM with a trained detector and fixed rules are
+        accurate on in-distribution templates~\citep{abel2026modularagent}. However, they leave the VLM itself unchanged,
+        and depend on a separate parser for every phrasing and every orientation convention.
+  \item \emph{Fine-tuning} with anatomy-grounded data~\citep{hashmi2026anatomix,liu2026organic3d} or learned geometry
+        tokens~\citep{li2026georeader} changes the backbone. It must be repeated for every model, and it can erode
+        general capabilities.
+\end{itemize}
+No existing method gives a \emph{frozen} medical VLM explicit, frame-aware relative-position evidence.
+
+Our starting point is a negative result. Exact centroids of both structures, written into the prompt as coordinates or
+injected as learned evidence tokens, do not let a frozen 7B VLM answer reliably (55.2\% and 68.9\%). The frozen
+language model does not turn explicit geometry into a relation verdict. We therefore move the geometry out of the
+language model.
+
+We propose the \emph{Anatomical Relative-Position Module} (ARPM), a 14.5\,M-parameter plug-in for frozen VLMs. ARPM
+\emph{parses} the question from the frozen model's own hidden states: which two structures it names, which relation
+and frame it asks about, and which display orientation it declares. It \emph{grounds} both structures on dense features
+of the frozen vision encoder, with no external detector at inference. It \emph{computes} the relation with an exact,
+parameter-free dihedral-group operator. Finally, it \emph{fuses} its verdict with the backbone's own answer. Because
+the frame mapping is exact, ARPM's verdict is equivariant (image frame) or invariant (patient frame) under every
+declared flip and rotation by construction. An applicability gate returns the backbone's own answer for questions that
+are not spatial, so general behaviour is preserved.
+
+Our contributions are:
+\begin{enumerate}
+  \item \textbf{Method.} A frozen-backbone module that separates parsing, grounding and frame-aware geometric
+        reasoning, and binds them through an exact $D_4$ operator. Its parse can be inspected and replaced, which
+        attributes each error to parsing or to localization.
+  \item \textbf{Benchmark.} TotalSeg-RP, an extension of MIRP-style questions built from 697 TotalSegmentator CT
+        subjects (54{,}342 slices). It adds declared display orientations, image- vs.\ patient-frame questions, held-out
+        paraphrases and synonyms, mirrored anatomy and eight-transform consistency groups. A test set of 530 further
+        subjects from unseen study types was built only after the method was frozen.
+  \item \textbf{Evaluation under a frozen protocol.} We compare against zero-shot prompting, oracle coordinates as
+        text, MIS-SemSam decoding, LoRA at matched and four-times budget (with and without the same mask-derived
+        supervision and the same text augmentation) and a segmenter-plus-rules agent, on three backbones from two
+        architecture families. On unseen scans, ARPM beats parameter-matched LoRA on the main set (+6.8 points),
+        synonyms, mirrored anatomy (+16.6) and display transforms in the image frame (+25.4). It preserves general medical
+        VQA exactly. It is worse than LoRA on patient-frame questions under display transforms and, before parser
+        augmentation, on MIRP. We report these limits alongside the gains.
+\end{enumerate}
