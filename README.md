@@ -2,8 +2,8 @@
 
 Code, protocol, results and paper sources for
 
-"Frozen Medical Vision-Language Models Need Explicit Geometry: An Anatomical Relative-Position Module,"
-> manuscript, 2026.
+> "Frozen Medical Vision-Language Models Need Explicit Geometry: An Anatomical Relative-Position
+> Module," manuscript, 2026.
 
 Frozen medical VLMs answer questions such as *"Is the spleen to the patient's left of the liver?"* about flipped or
 rotated images close to chance. ARPM is a 14.5 M-parameter plug-in that keeps the VLM frozen. It **parses** the
